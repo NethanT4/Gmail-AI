@@ -21,9 +21,9 @@ class Gmail:
             scopes=SCOPES,
         )
 
-        self.service = build("gmail","v1",credentials=creds,cache_discovery=False)
-        self.users = self.users.getProfile(userId="me").execute()["emailAddress"]
-        # create/load aiprocessed and needshuman label ids
+        self.service = build("gmail", "v1", credentials=creds, cache_discovery=False)
+        self.users = self.service.users()
+        self.address = self.users.getProfile(userId="me").execute()["emailAddress"]
         self.label_ids = self._ensure_labels()
 
     # #makes sure the "ai-processed" and "needs-human" labels exist
