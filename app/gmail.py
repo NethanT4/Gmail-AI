@@ -84,7 +84,7 @@ class Gmail:
     # message_id - id of targetted message
     # name - proccesedlabel or escalatedlabel
     def add_label(self, message_id: str, name: str) -> None:
-        self.users.message().modify(
+        self.users.messages().modify(
             userId="me",
             id=message_id,
             # tells gmail to add those label ids without removing existing labels
