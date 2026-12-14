@@ -19,12 +19,17 @@ def skip_reason(message: dict, headers:dict[str,str], own_address: str) -> str |
     # extracts the email part ([1]) via parseaddr(...),
     # lowercases it, 
     # and compares it to own_address.lower().
-    
+    # Catches self-sent emails even if "SENT" wasn’t applied (for example, forwarded or aliased messages).
     if parseaddr(headers.get("from", ""))[1].lower() == own_address.lower():
         return "from our own address"
+
+    # Reads the Auto-Submitted header (RFC 3834), defaulting to "no", then trims whitespace and lowercases it.
     auto_submitted = headers.get("auto-submitted","no").strip().lower()
+    # Checks if the message was automatically generated/replied rather than sent manually.
     if auto_submitted != "no":
         return f"auto-submitted: {auto_submitted}"
+    #Checks the Precedence header (normalized to lowercase without surrounding spaces) against a set of non-personal mail categories: "bulk", "list", or "junk".
+    # Helps avoid replying to newsletters, mailing lists, and automated notifications.
     if headers.get("precedence", "").strip().lower() in {"bulk","list","junk"}:
         return "bulk or list mail"
     return None
