@@ -28,6 +28,7 @@ class Classification(BaseModel):
     reason: str = Field(description="One sentence explaining the classification")
     acknowledgement: str = Field(description="Short note to the customer, in their language, that a colleague replies")
 
+#A nested sub-model used to extract structured diagnostic details when a customer reports a product defect.
 class Issue(BaseModel):
     product: Literal["paddle-board", "shelving"]
     problem: Literal[
@@ -40,20 +41,27 @@ class Issue(BaseModel):
     part_numbers: list[str] = Field(
         default_factory=list, description="Part numbers of damaged panels, e.g. HP-S3-04"
     )
-
+#Used by the main support agent LLM to draft a response and self-evaluate whether it is safe to send.
 class AgentReply(BaseModel):
+    # Forces the agent to choose between sending its drafted reply ("reply") or handing off to a human ("escalate").
     action: Literal["reply", "escalate"]
+    # The actual email body written for the customer.
     reply: str = Field(description="The email to the customer, plain text")
+    #Forces "Chain-of-Thought" grounding—the model must cite which documentation it relied on before finalizing its output.
     reasoning: str = Field(description="Which knowledge base entries you used, and why")
+    #A guardrail flag. If False, downstream code can block the reply from sending so the AI doesn't hallucinate answers.
     enough_information: bool = Field(description="True when the knowledge base answers the question")
+    #A safety/compliance guardrail. Because an LLM might not have API access to actually issue refunds or ship parts, downstream code can intercept replies where promises_an_action=True and route them to a human to fulfill.
     promises_an_action: bool = Field(
         description="True when the reply promises a refund, shipment, replacement, date, or call"
     )
     issue: Issue | None = Field(
         default=None, description="Fill in when the customer reports a problem with a product"
     )
-    
+
+# The final normalized output object produced by the pipeline after combining the classification, agent reply, and business rules.    
 class Decision(BaseModel):
+    # final verdict
     action: Literal["reply", "escalate"]
     section: str
     reply: str
