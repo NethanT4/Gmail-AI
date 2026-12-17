@@ -1,4 +1,5 @@
-test1
+for refresh token 
+uv run python scripts/get_refresh_token.py
 
 to run poller
 uv run watchfiles ".\.venv\Scripts\python.exe -m app.poller" app .env
@@ -22,3 +23,14 @@ So you may need to run it two times in order to be right
 Run `uv run python -m evals.run_evals` from this project directory. The script retries transient
 model connection/server failures once and reports provider rate limits without retrying; evaluation
 results depend on the configured model account's request quota.
+
+
+after deployment: to run again 
+If you paused/suspended it on Render:
+
+Open Render Dashboard → ai-customer-support → Settings and click Resume Web Service.
+Turn your cron-job.org / UptimeRobot /health monitor back on.
+Open https://ai-customer-support-98ne.onrender.com/health to confirm {"status":"ok","poller":"running"}.
+
+If you deleted the service on Render:
+In Render Dashboard → New + → Blueprint, select NethanT4/Gmail-AI again, paste the 5 secrets from .env, deploy, and re-add the /health ping.
