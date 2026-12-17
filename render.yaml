@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: ai-customer-support
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REFRESH_TOKEN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: CLASSIFIER_MODEL
+        value: groq:openai/gpt-oss-120b
+      - key: AGENT_MODEL
+        value: groq:openai/gpt-oss-20b
+      - key: POLL_INTERVAL_SECONDS
+        value: "30"
+      - key: RUN_POLLER
+        value: "true"
+      - key: PYDANTIC_AI_NO_BANNER
+        value: "1"

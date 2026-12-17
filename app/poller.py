@@ -3,6 +3,7 @@
 # and errors with timestamps
 # and severity levels.
 import logging
+import threading
 import time
 
 from app.config import settings
@@ -42,11 +43,12 @@ def poll_once() -> int:
     return len(message_ids)
 
 #3. Continuous Loop & Entry Point: main()
-def main() -> None:
+def run_loop(stop_event: threading.Event | None = None) -> None:
+    """Continuously poll Gmail until stop_event is set."""
     #Logs once at startup how many seconds the poller will wait between cycles.
     logger.info("Polling every %s seconds",settings.poll_interval_seconds)
     #Starts an infinite loop
-    while True:
+    while stop_event is None or not stop_event.is_set():
         try:
             #Runs one poll cycle and stores the number of found messages in count
             count = poll_once()
@@ -57,7 +59,14 @@ def main() -> None:
         except Exception:
             logger.exception("Poll failed")
         #Pauses execution for settings.poll_interval_seconds seconds before starting the next iteration of while True.
-        time.sleep(settings.poll_interval_seconds)
+        if stop_event is None:
+            time.sleep(settings.poll_interval_seconds)
+        elif stop_event.wait(settings.poll_interval_seconds):
+            break
+
+
+def main() -> None:
+    run_loop()
 
 if __name__ == "__main__":
     main()

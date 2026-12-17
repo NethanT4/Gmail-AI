@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     poll_interval_seconds: int = 60
     dashboard_username: str = "admin"
     dashboard_password: str = ""
+    run_poller: bool = False
 
 
 settings = Settings()

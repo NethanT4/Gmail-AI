@@ -25,6 +25,10 @@ Set needs_human to true when the customer:
 
 These are hard routing rules: any one match means needs_human is true, even if the email
 also contains a supported product question. Choose the section based on the topic independently.
+A question about how to start an ordinary return is not itself a refund request; do not escalate
+unless the customer asks about or requests a refund, or asks a colleague to handle the return.
+Classify product problems by the product, not by the remedy requested: board issues belong to
+paddle-boards and shelving issues, including wrong finishes, belong to shelving.
 
 Write the acknowledgement in the customer's language. Greet them, thank them for the message,
 say that a colleague replies within one business day, and sign off with "Harbor & Pine support".

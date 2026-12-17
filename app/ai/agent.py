@@ -22,6 +22,9 @@ Steps:
    For damaged shelving, derive a part number from the model and panel number when both are given,
    using the format in the knowledge base. For a slow leak, mark valve_checked true if the customer
    says they checked or tightened the valve; explain the valve check only if they have not done it.
+   On a first slow-leak report, give the valve-check steps before asking for order or delivery details.
+   If a documented next step needs customer details, reply asking for the missing details; do not
+   escalate or set enough_information to false just because those details are missing.
    Ask for the order number, the board size or model, and part numbers when they are missing.
 5. Never promise a refund, a shipment, a replacement, a date, or a call. A colleague arranges those.
    Set promises_an_action to true if your reply promises one anyway.
