@@ -1,49 +1,84 @@
-from contextlib import asynccontextmanager
-import threading
+import secrets
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import APIRouter, Depends, FastAPI, HTTPException
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
+from app import db
 from app.config import settings
-from app.poller import run_loop
+from app.poller import poll_once
 
-_poller_thread: threading.Thread | None = None
-
-
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    """Start the Gmail poller in a background thread when RUN_POLLER is enabled."""
-    global _poller_thread
-    stop_event = threading.Event()
-    if settings.run_poller:
-        _poller_thread = threading.Thread(
-            target=run_loop,
-            args=(stop_event,),
-            daemon=True,
-            name="gmail-poller",
-        )
-        _poller_thread.start()
-    try:
-        yield
-    finally:
-        stop_event.set()
-        if _poller_thread is not None and _poller_thread.is_alive():
-            _poller_thread.join(timeout=5)
-        _poller_thread = None
+app = FastAPI(title="AI customer support")
+security = HTTPBasic(auto_error=False)
 
 
-app = FastAPI(title="AI customer support", lifespan=lifespan)
+def require_login(credentials: HTTPBasicCredentials | None = Depends(security)) -> None:
+    valid = (
+        credentials is not None
+        and settings.dashboard_password != ""
+        and secrets.compare_digest(credentials.username.encode(), settings.dashboard_username.encode())
+        and secrets.compare_digest(credentials.password.encode(), settings.dashboard_password.encode())
+    )
+    if not valid:
+        raise HTTPException(status_code=401, detail="Wrong username or password")
 
 
-@app.get("/")
-def root() -> dict:
-    return {"service": "ai-customer-support", "status": "ok"}
+class EntryUpdate(BaseModel):
+    title: str
+    content: str
+
+
+api = APIRouter(prefix="/api", dependencies=[Depends(require_login)])
+
+
+@api.get("/login")
+def login() -> dict:
+    return {"ok": True}
+
+
+@api.get("/events")
+def events() -> list[dict]:
+    return db.list_events()
+
+
+@api.get("/tickets")
+def tickets() -> list[dict]:
+    return db.list_tickets()
+
+
+@api.get("/tickets/{ticket_id}/messages")
+def ticket_messages(ticket_id: int) -> list[dict]:
+    return db.list_messages(ticket_id)
+
+
+@api.get("/knowledge-base")
+def knowledge_base() -> list[dict]:
+    return db.list_knowledge_base()
+
+
+@api.put("/knowledge-base/{entry_id}")
+def update_entry(entry_id: int, update: EntryUpdate) -> dict:
+    entry = db.update_knowledge_base_entry(entry_id, update.title, update.content)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Entry not found")
+    return entry
+
+
+@api.post("/poll")
+def poll() -> dict:
+    return {"messages": poll_once()}
 
 
 @app.get("/health")
 def health() -> dict:
-    poller_status = (
-        "running"
-        if _poller_thread is not None and _poller_thread.is_alive()
-        else ("stopped" if settings.run_poller else "disabled")
-    )
-    return {"status": "ok", "poller": poller_status}
+    return {"status": "ok"}
+
+
+app.include_router(api)
+
+# The built dashboard. Mounted last, so the API routes above take precedence.
+dashboard = Path(__file__).resolve().parent.parent / "dashboard" / "dist"
+if dashboard.exists():
+    app.mount("/", StaticFiles(directory=dashboard, html=True), name="dashboard")
